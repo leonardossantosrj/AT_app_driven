@@ -1,7 +1,9 @@
 """Acesso aos dados abertos da StatsBomb via statsbombpy."""
 
 import warnings
+from functools import lru_cache
 
+import pandas as pd
 from statsbombpy import sb
 
 # A statsbombpy avisa a cada chamada que estamos usando os dados gratuitos.
@@ -11,6 +13,12 @@ warnings.filterwarnings("ignore", message="credentials were not supplied")
 PARTIDA_PADRAO = 3869685
 
 
+@lru_cache(maxsize=16)
+def carregar_eventos(match_id: int) -> pd.DataFrame:
+    """Eventos da partida em DataFrame, guardados em cache para não baixar de novo."""
+    return sb.events(match_id=match_id)
+
+
 def buscar_partida(match_id: int) -> dict:
     """Recebe o ID de uma partida e retorna os dados brutos dela.
 
@@ -18,7 +26,7 @@ def buscar_partida(match_id: int) -> dict:
       - eventos: lista de eventos da partida (passes, chutes, cartões...)
       - escalacoes: jogadores de cada time
     """
-    eventos = sb.events(match_id=match_id)
+    eventos = carregar_eventos(match_id)
     escalacoes = sb.lineups(match_id=match_id)
 
     return {

@@ -57,4 +57,22 @@ Times: France, Argentina
 Primeiro evento: Starting XI - Argentina
 ```
 
+Eventos principais (placar, gols, assistências, cartões, substituições) em JSON:
+
+```bash
+python -m app.core.eventos
+```
+
+Sumarização da partida com o Gemini:
+
+```bash
+python -m app.core.llm
+```
+
+Exemplo de saída:
+
+> Em um grande duelo, a Argentina venceu a França nos pênaltis por 4 a 2, após um empate por 3 a 3 no tempo regulamentar e na prorrogação. Os gols argentinos foram marcados por Messi, duas vezes (sendo um de pênalti), e por Di María, após assistência de Mac Allister. A seleção francesa respondeu com três gols de Mbappé, que converteu dois pênaltis e marcou outro a partir de um passe de Thuram. (...)
+
+O modelo padrão é o `gemini-3.5-flash`; para trocar, defina `GEMINI_MODEL` no `.env`.
+
 _As instruções da API e do Streamlit serão adicionadas nas próximas etapas._
