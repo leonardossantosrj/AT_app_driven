@@ -8,13 +8,15 @@ from fastapi import FastAPI, HTTPException
 from requests.exceptions import HTTPError
 
 from app.api.schemas import (
+    MatchNarrationRequest,
+    MatchNarrationResponse,
     MatchSummaryRequest,
     MatchSummaryResponse,
     PlayerProfileRequest,
     PlayerProfileResponse,
 )
 from app.core.eventos import extrair_eventos_principais
-from app.core.llm import resumir_partida
+from app.core.llm import narrar_partida, resumir_partida
 from app.core.perfil import perfil_jogador
 
 app = FastAPI(
@@ -60,3 +62,19 @@ def player_profile(req: PlayerProfileRequest):
     if perfil is None:
         raise HTTPException(status_code=404, detail=f"Jogador '{req.jogador}' não encontrado na partida {req.match_id}.")
     return perfil
+
+
+@app.post("/match_narration", response_model=MatchNarrationResponse)
+def match_narration(req: MatchNarrationRequest):
+    """Narração da partida no estilo escolhido: formal, humoristico ou tecnico."""
+    try:
+        extrair_eventos_principais(req.match_id)
+    except HTTPError:
+        _partida_nao_encontrada(req.match_id)
+
+    try:
+        narracao = narrar_partida(req.match_id, req.estilo)
+    except Exception as erro:
+        raise HTTPException(status_code=502, detail=f"Erro ao chamar o LLM: {erro}")
+
+    return {"match_id": req.match_id, "estilo": req.estilo, "narracao": narracao}

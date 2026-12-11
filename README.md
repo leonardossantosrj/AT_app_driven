@@ -96,6 +96,18 @@ Exemplo de saída (resumido) para `perfil_jogador(3869685, "Messi")`:
 }
 ```
 
+Narração personalizada (estilos: `formal`, `humoristico`, `tecnico`):
+
+```bash
+python -m app.core.llm humoristico
+```
+
+Trechos de saída para a final da Copa 2022:
+
+- **Formal**: "Aos 22 minutos, a Argentina abriu o placar em cobrança de pênalti convertida por Messi. Mantendo o controle das ações, a equipe ampliou a vantagem aos 35 minutos com gol de Di María, após assistência de Mac Allister."
+- **Humorístico**: "Messi foi pra cobrança na calma de quem toma água de coco na praia e mandou pro fundo da rede: 1 a 0!"
+- **Técnico**: "Mbappé comandou o momento de virada do jogo: reduziu de pênalti aos 79 minutos (xG 0.78) e, apenas um minuto depois, empatou a partida ao aproveitar passe de Thuram em uma finalização de menor probabilidade (xG 0.10)."
+
 ## API (FastAPI)
 
 ```bash
@@ -108,6 +120,7 @@ Documentação interativa (dá para testar pelo navegador): http://127.0.0.1:800
 |---|---|---|---|
 | `/match_summary` | POST | `{"match_id": 3869685}` | placar, gols, cartões, substituições e `resumo` gerado pelo LLM |
 | `/player_profile` | POST | `{"match_id": 3869685, "jogador": "Messi"}` | perfil do jogador (mesmo formato do exemplo acima) |
+| `/match_narration` | POST | `{"match_id": 3869685, "estilo": "humoristico"}` | narração no estilo `formal`, `humoristico` ou `tecnico` |
 
 Entradas e saídas são validadas com Pydantic ([app/api/schemas.py](app/api/schemas.py)).
 Erros: `404` para partida ou jogador não encontrado, `422` para entrada inválida, `502` se o LLM falhar.

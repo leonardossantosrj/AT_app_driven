@@ -1,5 +1,7 @@
 """Modelos Pydantic que validam as entradas e saídas da API."""
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 PARTIDA_EXEMPLO = 3869685  # final da Copa 2022
@@ -14,6 +16,21 @@ class MatchSummaryRequest(BaseModel):
 class PlayerProfileRequest(BaseModel):
     match_id: int = Field(..., gt=0, description="ID da partida na StatsBomb", examples=[PARTIDA_EXEMPLO])
     jogador: str = Field(..., min_length=2, description="Nome, apelido ou parte do nome", examples=["Messi"])
+
+
+class MatchNarrationRequest(BaseModel):
+    match_id: int = Field(..., gt=0, description="ID da partida na StatsBomb", examples=[PARTIDA_EXEMPLO])
+    estilo: Literal["formal", "humoristico", "tecnico"] = Field(
+        "formal", description="Estilo da narração", examples=["humoristico"]
+    )
+
+
+# ---------- Saídas: narração ----------
+
+class MatchNarrationResponse(BaseModel):
+    match_id: int
+    estilo: str
+    narracao: str
 
 
 # ---------- Saídas: sumário ----------

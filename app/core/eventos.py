@@ -85,6 +85,26 @@ def extrair_eventos_principais(match_id: int) -> dict:
     }
 
 
+def extrair_finalizacoes(match_id: int) -> list[dict]:
+    """Todas as finalizações do jogo (sem a disputa de pênaltis), em ordem.
+
+    Dá ao LLM o "andamento" da partida para a narração, além dos gols.
+    """
+    df = carregar_eventos(match_id)
+    chutes = df[(df["type"] == "Shot") & (df["period"] < DISPUTA_PENALTIS)].sort_values("index")
+    return [
+        {
+            "minuto": int(linha["minute"]),
+            "time": linha["team"],
+            "jogador": linha["player"],
+            "resultado": linha["shot_outcome"],
+            "xg": round(float(linha["shot_statsbomb_xg"]), 2),
+            "tipo": linha["shot_type"],
+        }
+        for _, linha in chutes.iterrows()
+    ]
+
+
 if __name__ == "__main__":
     import json
 

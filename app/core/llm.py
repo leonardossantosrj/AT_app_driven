@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from app.core.dados import PARTIDA_PADRAO
-from app.core.eventos import extrair_eventos_principais
+from app.core.eventos import extrair_eventos_principais, extrair_finalizacoes
 
 load_dotenv()  # lê GOOGLE_API_KEY (e GEMINI_MODEL, se existir) do .env
 
@@ -38,5 +38,61 @@ def resumir_partida(match_id: int) -> str:
     return resposta.text
 
 
+# Cada estilo tem sua instrução e sua "temperatura" (mais alta = mais criativo)
+ESTILOS = {
+    "formal": (
+        "Narre de forma formal, técnica e objetiva, como um comentarista de TV sóbrio. "
+        "Linguagem correta, sem gírias e sem exageros.",
+        0.3,
+    ),
+    "humoristico": (
+        "Narre de forma descontraída e criativa, com humor, trocadilhos e comparações engraçadas, "
+        "como um narrador brasileiro empolgado. Pode usar gírias de futebol, mas sem ofender ninguém.",
+        0.9,
+    ),
+    "tecnico": (
+        "Faça uma narração analítica e detalhada, como um analista de desempenho. "
+        "Comente o volume de finalizações de cada time, a qualidade das chances (xG), "
+        "os momentos de virada do jogo e o impacto das substituições e cartões.",
+        0.4,
+    ),
+}
+
+PROMPT_NARRACAO = """Você é um narrador de futebol brasileiro.
+{instrucao}
+
+Escreva a narração da partida abaixo em português, em 3 a 5 parágrafos curtos,
+seguindo a ordem cronológica: início, principais lances, gols e desfecho.
+Use apenas as informações dos dados; não invente lances nem jogadores.
+Use os nomes populares dos jogadores (ex.: "Messi" em vez do nome completo).
+
+Eventos principais (JSON):
+{eventos}
+
+Finalizações em ordem (JSON):
+{finalizacoes}"""
+
+
+@lru_cache(maxsize=32)
+def narrar_partida(match_id: int, estilo: str = "formal") -> str:
+    """Gera a narração da partida no estilo escolhido: formal, humoristico ou tecnico."""
+    if estilo not in ESTILOS:
+        raise ValueError(f"Estilo inválido: {estilo}. Use um de: {', '.join(ESTILOS)}")
+    instrucao, temperatura = ESTILOS[estilo]
+    prompt = PROMPT_NARRACAO.format(
+        instrucao=instrucao,
+        eventos=json.dumps(extrair_eventos_principais(match_id), ensure_ascii=False),
+        finalizacoes=json.dumps(extrair_finalizacoes(match_id), ensure_ascii=False),
+    )
+    return criar_llm(temperatura).invoke(prompt).text
+
+
 if __name__ == "__main__":
-    print(resumir_partida(PARTIDA_PADRAO))
+    import sys
+
+    # python -m app.core.llm             -> sumarização
+    # python -m app.core.llm humoristico -> narração no estilo escolhido
+    if len(sys.argv) > 1:
+        print(narrar_partida(PARTIDA_PADRAO, sys.argv[1]))
+    else:
+        print(resumir_partida(PARTIDA_PADRAO))
