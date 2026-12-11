@@ -19,6 +19,12 @@ def carregar_eventos(match_id: int) -> pd.DataFrame:
     return sb.events(match_id=match_id)
 
 
+@lru_cache(maxsize=16)
+def carregar_escalacoes(match_id: int) -> dict:
+    """Escalações da partida: {time: DataFrame de jogadores}, em cache."""
+    return sb.lineups(match_id=match_id)
+
+
 def buscar_partida(match_id: int) -> dict:
     """Recebe o ID de uma partida e retorna os dados brutos dela.
 
@@ -27,7 +33,7 @@ def buscar_partida(match_id: int) -> dict:
       - escalacoes: jogadores de cada time
     """
     eventos = carregar_eventos(match_id)
-    escalacoes = sb.lineups(match_id=match_id)
+    escalacoes = carregar_escalacoes(match_id)
 
     return {
         "match_id": match_id,

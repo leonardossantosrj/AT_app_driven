@@ -75,4 +75,25 @@ Exemplo de saída:
 
 O modelo padrão é o `gemini-3.5-flash`; para trocar, defina `GEMINI_MODEL` no `.env`.
 
+Perfil de um jogador (aceita nome completo, apelido ou parte do nome, com ou sem acento):
+
+```bash
+python -m app.core.perfil
+```
+
+Exemplo de saída (resumido) para `perfil_jogador(3869685, "Messi")`:
+
+```json
+{
+  "apelido": "Lionel Messi",
+  "time": "Argentina",
+  "posicao": "Right Wing",
+  "minutos_jogados": 124,
+  "passes": {"total": 60, "certos": 49, "precisao_pct": 81.7, "assistencias": 0},
+  "finalizacoes": {"total": 5, "no_alvo": 4, "gols": 2, "xg": 1.46},
+  "defesa": {"desarmes": 2, "desarmes_certos": 1, "interceptacoes": 0},
+  "cartoes": []
+}
+```
+
 _As instruções da API e do Streamlit serão adicionadas nas próximas etapas._
