@@ -96,4 +96,28 @@ Exemplo de saída (resumido) para `perfil_jogador(3869685, "Messi")`:
 }
 ```
 
-_As instruções da API e do Streamlit serão adicionadas nas próximas etapas._
+## API (FastAPI)
+
+```bash
+uvicorn app.api.main:app --reload
+```
+
+Documentação interativa (dá para testar pelo navegador): http://127.0.0.1:8000/docs
+
+| Endpoint | Método | Entrada (JSON) | Saída |
+|---|---|---|---|
+| `/match_summary` | POST | `{"match_id": 3869685}` | placar, gols, cartões, substituições e `resumo` gerado pelo LLM |
+| `/player_profile` | POST | `{"match_id": 3869685, "jogador": "Messi"}` | perfil do jogador (mesmo formato do exemplo acima) |
+
+Entradas e saídas são validadas com Pydantic ([app/api/schemas.py](app/api/schemas.py)).
+Erros: `404` para partida ou jogador não encontrado, `422` para entrada inválida, `502` se o LLM falhar.
+
+Exemplo com `curl`:
+
+```bash
+curl -X POST http://127.0.0.1:8000/player_profile \
+  -H "Content-Type: application/json" \
+  -d '{"match_id": 3869685, "jogador": "Mbappe"}'
+```
+
+_As instruções do Streamlit serão adicionadas nas próximas etapas._
