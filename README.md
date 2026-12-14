@@ -13,24 +13,50 @@ Transformar os eventos de uma partida em informação fácil de entender:
 
 O projeto tem duas versões independentes, que cobrem as mesmas funcionalidades:
 
-1. **FastAPI + LLM**: uma API com endpoints para sumário, perfil e narração.
-2. **Streamlit + LangChain**: uma interface interativa com um agente ReAct que responde perguntas sobre a partida.
+1. **FastAPI + LLM**: uma API com endpoints para sumário, perfil, comparação de jogadores, eventos filtrados e narração.
+2. **Streamlit + LangChain**: uma interface interativa com filtros, gráficos e um agente ReAct que responde perguntas sobre a partida.
+
+As duas versões rodam separadas (uma não depende da outra) e usam a mesma lógica de `app/core`, então dão sempre os mesmos números.
+
+| Funcionalidade | FastAPI | Streamlit |
+|---|---|---|
+| Seleção da partida por ID | `match_id` em todos os endpoints | barra lateral |
+| Eventos principais e filtros | `/match_summary`, `/match_events` | aba Eventos |
+| Sumarização com LLM | `/match_summary` | aba Resumo e narração |
+| Narração (formal, humorístico, técnico) | `/match_narration` | aba Resumo e narração |
+| Perfil de jogador | `/player_profile` | aba Perfil de jogador |
+| Comparação entre dois jogadores | `/compare_players` | aba Comparação |
+| Estatísticas e gráficos | — | aba Estatísticas |
+| Perguntas em linguagem natural (agente ReAct) | — | aba Pergunte ao agente |
+
+![Interface Streamlit](docs/img/01_eventos.png)
 
 ## Estrutura
 
 ```
 app/
-├── core/            # lógica compartilhada (dados, eventos, perfil, LLM)
-├── api/             # versão FastAPI
-└── streamlit_app/   # versão Streamlit + agente ReAct
-docs/                # prints e exemplos
+├── core/                  # lógica compartilhada (sem web)
+│   ├── dados.py           # StatsBombPy: buscar a partida (dados brutos)
+│   ├── eventos.py         # placar, gols, assistências, cartões e filtro de eventos
+│   ├── perfil.py          # perfil de jogador
+│   ├── estatisticas.py    # tabela de estatísticas de todos os jogadores
+│   └── llm.py             # Gemini: sumarização e narração
+├── api/                   # versão 1: FastAPI
+│   ├── main.py            # endpoints
+│   └── schemas.py         # modelos Pydantic (entrada e saída)
+└── streamlit_app/         # versão 2: Streamlit + LangChain
+    ├── main.py            # interface
+    ├── agente.py          # agente ReAct
+    └── ferramentas.py     # ferramentas (tools) do agente
+docs/
+└── img/                   # prints da interface e da API
 requirements.txt
 .env.example
 ```
 
 ## Como configurar
 
-Requer Python 3.8 ou superior.
+Requer Python 3.11 ou superior (testado com Python 3.13).
 
 ```bash
 python3 -m venv venv
@@ -121,9 +147,14 @@ Documentação interativa (dá para testar pelo navegador): http://127.0.0.1:800
 | `/match_summary` | POST | `{"match_id": 3869685}` | placar, gols, cartões, substituições e `resumo` gerado pelo LLM |
 | `/player_profile` | POST | `{"match_id": 3869685, "jogador": "Messi"}` | perfil do jogador (mesmo formato do exemplo acima) |
 | `/match_narration` | POST | `{"match_id": 3869685, "estilo": "humoristico"}` | narração no estilo `formal`, `humoristico` ou `tecnico` |
+| `/players` | POST | `{"match_id": 3869685}` | jogadores da partida (nome, apelido, time, número) |
+| `/match_events` | POST | `{"match_id": 3869685, "tipos": ["gol", "cartao"], "tempo": 2}` | eventos filtrados por tipo, jogador, time e tempo |
+| `/compare_players` | POST | `{"match_id": 3869685, "jogador_1": "Messi", "jogador_2": "Mbappé"}` | os dois perfis e quem foi melhor em cada estatística |
 
 Entradas e saídas são validadas com Pydantic ([app/api/schemas.py](app/api/schemas.py)).
 Erros: `404` para partida ou jogador não encontrado, `422` para entrada inválida, `502` se o LLM falhar.
+
+![Documentação da API](docs/img/08_api_docs.png)
 
 Exemplo com `curl`:
 
@@ -174,3 +205,28 @@ python -m app.streamlit_app.agente "Qual jogador teve mais finalizações no pri
 
 Se o modelo principal estiver sobrecarregado (erro 503 do Google), o sistema passa automaticamente para os modelos reserva (`gemini-3.5-flash-lite` e depois `gemini-3.1-flash-lite`). Foi necessário colocar esse ponto porque nos testes, não estava rolando a resposta por conta de sobrecarga.
 
+## Fluxo completo
+
+1. **Escolher a partida**: pelo ID da StatsBomb (na API, campo `match_id`; no Streamlit, barra lateral).
+2. **Ver os eventos**: placar, gols, cartões, e filtros por tipo, time, tempo e jogador.
+3. **Gerar resumo e narração**: o Gemini escreve o resumo e a narração no estilo escolhido.
+4. **Analisar jogadores**: perfil detalhado, rankings, gráficos e comparação entre dois jogadores.
+5. **Perguntar ao agente** (Streamlit): "Quem deu mais passes na partida?", "Qual jogador teve mais finalizações no primeiro tempo?".
+
+Testado com as finais da Copa 2022 (`3869685`), da Euro 2024 (`3943043`) e da Copa 2018 (`8658`).
+
+## Prints
+
+| | |
+|---|---|
+| ![Eventos](docs/img/01_eventos.png) Eventos com filtros e linha do tempo | ![Estatísticas](docs/img/02_estatisticas.png) Gráfico de estatísticas por jogador |
+| ![Times](docs/img/03_estatisticas_times.png) Times lado a lado e tabela interativa | ![Perfil](docs/img/04_perfil.png) Perfil de jogador |
+| ![Comparação](docs/img/05_comparacao.png) Comparação entre dois jogadores | ![Resumo e narração](docs/img/06_resumo_narracao.png) Resumo e narração humorística |
+| ![Agente](docs/img/07_agente.png) Agente ReAct e seu raciocínio | ![API](docs/img/09_api_player_profile.png) API: `/player_profile` pelo Swagger |
+
+## Tecnologias
+
+- [StatsBombPy](https://github.com/statsbomb/statsbombpy) — dados abertos de partidas
+- [Google Gemini](https://ai.google.dev/) via [LangChain](https://python.langchain.com/) — sumarização, narração e agente ReAct
+- [FastAPI](https://fastapi.tiangolo.com/) e [Pydantic](https://docs.pydantic.dev/) — API
+- [Streamlit](https://streamlit.io/) e [Plotly](https://plotly.com/python/) — interface e gráficos

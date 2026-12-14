@@ -207,7 +207,7 @@ with aba_perfil:
             ("Dribles", "Certos", perfil["dribles"]["certos"]),
             ("Faltas", "Cometidas", perfil["faltas"]["cometidas"]),
             ("Faltas", "Sofridas", perfil["faltas"]["sofridas"]),
-        ], columns=["Categoria", "Estatística", "Valor"]).astype({"Valor": str}),
+        ], columns=["Categoria", "Estatística", "Valor"]).assign(Valor=lambda t: t["Valor"].map("{:g}".format)),
         hide_index=True, width="stretch",
     )
 
@@ -259,7 +259,9 @@ with aba_comp:
             lambda linha: "Empate" if linha[a] == linha[b] else (a if linha[a] > linha[b] else b), axis=1
         )
         comparacao.loc[comparacao["Estatística"] == "Faltas cometidas", "Melhor"] = "-"
-        st.dataframe(comparacao.astype({a: str, b: str}), hide_index=True, width="stretch")
+        for nome in (a, b):
+            comparacao[nome] = comparacao[nome].map("{:g}".format)
+        st.dataframe(comparacao, hide_index=True, width="stretch")
 
 # ---------- Resumo e narração (LLM) ----------
 with aba_texto:
@@ -308,7 +310,9 @@ with aba_agente:
             with st.spinner("Consultando os dados..."):
                 try:
                     resultado = st.session_state[chave_agente].invoke({"input": pergunta})
-                    resposta, passos = resultado["output"], resultado["intermediate_steps"]
+                    resposta = resultado["output"]
+                    # "_Exception" é o passo interno em que o modelo errou o formato e se corrigiu
+                    passos = [(a, o) for a, o in resultado["intermediate_steps"] if a.tool != "_Exception"]
                 except Exception as erro:
                     resposta, passos = f"Não consegui responder agora (erro no LLM: {erro}). Tente de novo.", []
         st.session_state[chave_msgs].append({"papel": "assistant", "texto": resposta, "passos": passos})

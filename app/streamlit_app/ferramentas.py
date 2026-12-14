@@ -88,7 +88,12 @@ def criar_ferramentas(match_id: int) -> list[Tool]:
         tabela = estatisticas_jogadores(match_id, periodo)
         if p.get("time"):
             tabela = tabela[tabela["time"].str.lower() == p["time"].lower()]
-        top = tabela.sort_values(coluna, ascending=False).head(int(p.get("quantidade", 5)))
+        ordenada = tabela.sort_values(coluna, ascending=False)
+        quantidade = int(p.get("quantidade", 5))
+        top = ordenada.head(quantidade)
+        corte = top[coluna].iloc[-1] if not top.empty else 0
+        if corte > 0:  # inclui quem empatou com o último (mas nunca a lista de quem tem zero)
+            top = ordenada[ordenada[coluna] >= corte]
         escopo = PERIODOS[periodo] if periodo else "jogo todo (sem pênaltis)"
         return f"Ranking de {COLUNAS[coluna]} - {escopo}:\n" + top[["jogador", "time", coluna]].to_string(index=False)
 
