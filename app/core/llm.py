@@ -13,6 +13,8 @@ from app.core.eventos import extrair_eventos_principais, extrair_finalizacoes
 load_dotenv()  # lê GOOGLE_API_KEY (e GEMINI_MODEL, se existir) do .env
 
 MODELO = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+# Usado quando o modelo principal está sobrecarregado (erro 503) ou falha
+MODELOS_RESERVA = os.getenv("GEMINI_MODELS_RESERVA", "gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",")
 
 PROMPT_SUMARIO = """Você é um jornalista esportivo brasileiro.
 Escreva um resumo curto (um parágrafo, até 5 frases) da partida abaixo, em português.
@@ -25,8 +27,15 @@ Dados da partida (JSON):
 {dados}"""
 
 
-def criar_llm(temperatura: float = 0.3) -> ChatGoogleGenerativeAI:
-    return ChatGoogleGenerativeAI(model=MODELO, temperature=temperatura)
+def criar_llm(temperatura: float = 0.3):
+    """Gemini principal, com modelos reserva caso o principal falhe (ex.: erro 503)."""
+    # Poucas tentativas e tempo limite no principal, para passar logo para o reserva se ele estiver fora
+    principal = ChatGoogleGenerativeAI(model=MODELO, temperature=temperatura, max_retries=1, timeout=60)
+    reservas = [
+        ChatGoogleGenerativeAI(model=modelo.strip(), temperature=temperatura, max_retries=2, timeout=60)
+        for modelo in MODELOS_RESERVA
+    ]
+    return principal.with_fallbacks(reservas)
 
 
 @lru_cache(maxsize=16)

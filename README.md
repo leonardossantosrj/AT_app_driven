@@ -146,4 +146,26 @@ Abre em http://localhost:8501. Na barra lateral, escolha uma partida de exemplo 
 - **Resumo e narração**: botões que chamam o Gemini para gerar o resumo e a narração no estilo escolhido.
 - **Perfil de jogador**: escolha um jogador e veja os números principais e a tabela completa de estatísticas.
 
-_O agente ReAct e os recursos avançados serão adicionados nas próximas etapas._
+- **Pergunte ao agente**: chat com um agente ReAct (LangChain) que consulta os dados da partida antes de responder. Dá para abrir o raciocínio de cada resposta (ação, entrada e resultado de cada ferramenta).
+
+### Agente ReAct
+
+O agente ([app/streamlit_app/agente.py](app/streamlit_app/agente.py)) alterna entre *Thought*, *Action* e *Observation* até chegar à resposta, e guarda o histórico da conversa. Ferramentas disponíveis ([app/streamlit_app/ferramentas.py](app/streamlit_app/ferramentas.py)):
+
+| Ferramenta | Para quê | Exemplo de entrada |
+|---|---|---|
+| `resumo_da_partida` | placar, gols, cartões, substituições | — |
+| `consultar_eventos` | eventos específicos com minuto e jogador | `tipo=finalizacao; jogador=Messi; tempo=1` |
+| `ranking_estatistica` | quem teve mais de uma estatística | `estatistica=passes; tempo=2` |
+| `comparar_jogadores` | dois jogadores lado a lado | `Messi, Mbappé` |
+| `perfil_de_jogador` | perfil completo | `Enzo` |
+
+Também dá para testar pelo terminal:
+
+```bash
+python -m app.streamlit_app.agente "Qual jogador teve mais finalizações no primeiro tempo?"
+```
+
+Se o modelo principal estiver sobrecarregado (erro 503 do Google), o sistema passa automaticamente para os modelos reserva (`gemini-3.5-flash-lite` e depois `gemini-3.1-flash-lite`).
+
+_Os recursos avançados da interface serão adicionados nas próximas etapas._

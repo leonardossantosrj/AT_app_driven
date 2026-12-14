@@ -17,6 +17,7 @@ from app.core.dados import PARTIDA_PADRAO
 from app.core.eventos import extrair_eventos_principais
 from app.core.llm import ESTILOS, narrar_partida, resumir_partida
 from app.core.perfil import listar_jogadores, perfil_jogador
+from app.streamlit_app.agente import criar_agente
 
 PARTIDAS_EXEMPLO = {
     "Final Copa 2022 - Argentina x França": 3869685,
@@ -58,7 +59,9 @@ if eventos["penaltis"]:
     p = eventos["penaltis"]
     col_placar.markdown(f"<p style='text-align:center'>Pênaltis: {p[time_a]} x {p[time_b]}</p>", unsafe_allow_html=True)
 
-aba_eventos, aba_texto, aba_perfil = st.tabs(["📋 Eventos principais", "📝 Resumo e narração", "👤 Perfil de jogador"])
+aba_eventos, aba_texto, aba_perfil, aba_agente = st.tabs(
+    ["📋 Eventos principais", "📝 Resumo e narração", "👤 Perfil de jogador", "🤖 Pergunte ao agente"]
+)
 
 # ---------- Eventos principais ----------
 with aba_eventos:
@@ -147,3 +150,40 @@ with aba_perfil:
         ], columns=["Categoria", "Estatística", "Valor"]).astype({"Valor": str}),
         hide_index=True, width="stretch",
     )
+
+# ---------- Agente ReAct ----------
+with aba_agente:
+    st.caption(
+        "O agente usa ferramentas para consultar os dados da partida antes de responder. "
+        "Exemplos: *Quem deu mais passes na partida?* · *Qual jogador teve mais finalizações no primeiro tempo?* "
+        "· *Compare Messi e Mbappé* · *Quais cartões a França recebeu?*"
+    )
+    chave_agente, chave_msgs = f"agente_{match_id}", f"mensagens_{match_id}"
+    if chave_agente not in st.session_state:
+        st.session_state[chave_agente] = criar_agente(int(match_id))
+        st.session_state[chave_msgs] = []
+
+    conversa = st.container()
+    for msg in st.session_state[chave_msgs]:
+        with conversa.chat_message(msg["papel"]):
+            st.markdown(msg["texto"])
+            if msg.get("passos"):
+                with st.expander("Ver raciocínio do agente (ReAct)"):
+                    for acao, observacao in msg["passos"]:
+                        st.markdown(f"**Ação:** `{acao.tool}` · **Entrada:** `{acao.tool_input}`")
+                        st.code(str(observacao), language=None)
+
+    pergunta = st.chat_input("Pergunte algo sobre a partida")
+    if pergunta:
+        st.session_state[chave_msgs].append({"papel": "user", "texto": pergunta})
+        with conversa.chat_message("user"):
+            st.markdown(pergunta)
+        with conversa.chat_message("assistant"):
+            with st.spinner("Consultando os dados..."):
+                try:
+                    resultado = st.session_state[chave_agente].invoke({"input": pergunta})
+                    resposta, passos = resultado["output"], resultado["intermediate_steps"]
+                except Exception as erro:
+                    resposta, passos = f"Não consegui responder agora (erro no LLM: {erro}). Tente de novo.", []
+        st.session_state[chave_msgs].append({"papel": "assistant", "texto": resposta, "passos": passos})
+        st.rerun()
