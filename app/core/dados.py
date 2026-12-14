@@ -12,9 +12,6 @@ warnings.filterwarnings("ignore", message="credentials were not supplied")
 # Final da Copa do Mundo 2022: Argentina x França
 PARTIDA_PADRAO = 3869685
 
-
-# A StatsBomb só cria a coluna se o evento existir na partida (ex.: sem cartão por
-# comportamento, não há "bad_behaviour_card"). Garantimos que todas existam.
 COLUNAS_USADAS = [
     "foul_committed_card", "bad_behaviour_card", "pass_goal_assist", "pass_shot_assist", "pass_recipient",
     "pass_outcome", "shot_outcome", "shot_type", "shot_statsbomb_xg", "shot_key_pass_id", "duel_type",

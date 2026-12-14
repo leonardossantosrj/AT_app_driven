@@ -8,8 +8,8 @@ from app.core.eventos import extrair_eventos_principais
 from app.core.llm import criar_llm
 from app.streamlit_app.ferramentas import criar_ferramentas
 
-# Prompt no formato ReAct: o agente alterna entre Thought (raciocinar),
-# Action (usar uma ferramenta) e Observation (ler o resultado) até chegar à resposta.
+# Prompt no formato ReAct: o agente alterna entre Thought,
+# Action e Observation até chegar à resposta.
 # As palavras-chave ficam em inglês porque é o que o LangChain procura no texto do modelo.
 MODELO_PROMPT = """Você é um analista de futebol. Responda perguntas sobre a partida {partida}.
 Responda sempre em português, de forma curta e direta, citando os números.
@@ -59,7 +59,7 @@ def criar_agente(match_id: int) -> AgentExecutor:
         memory=memoria,
         verbose=True,  # mostra o Thought/Action/Observation no terminal
         handle_parsing_errors=True,  # se o modelo sair do formato, pede para ele corrigir
-        max_iterations=8,  # evita que o agente fique em loop
+        max_iterations=8,  # evita que o agente fique em loop eterno
         return_intermediate_steps=True,  # devolve os passos para a interface mostrar
     )
 

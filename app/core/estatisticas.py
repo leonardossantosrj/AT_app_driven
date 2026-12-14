@@ -1,4 +1,4 @@
-"""Tabela de estatísticas de todos os jogadores, com filtro opcional por tempo de jogo.
+"""Tabela de estatísticas de todos os jogadores.
 
 Usada pelo agente (rankings e comparações) e pelos gráficos da interface.
 """

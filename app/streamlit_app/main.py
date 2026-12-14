@@ -28,7 +28,7 @@ PARTIDAS_EXEMPLO = {
     "Final Copa 2018 - França x Croácia": 8658,
 }
 NOMES_ESTILO = {"formal": "Formal", "humoristico": "Humorístico", "tecnico": "Técnico"}
-CARTOES = {"Yellow Card": "🟨 Amarelo", "Second Yellow": "🟨🟥 Segundo amarelo", "Red Card": "🟥 Vermelho"}
+CARTOES = {"Yellow Card": "Amarelo", "Second Yellow": "Segundo amarelo", "Red Card": "Vermelho"}
 TODOS = "Todos"
 # Estatísticas usadas no radar da comparação (todas "quanto mais, melhor")
 RADAR = ["passes_certos", "finalizacoes", "gols", "xg", "assistencias", "desarmes_certos",

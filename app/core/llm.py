@@ -1,4 +1,3 @@
-"""Uso do LLM (Google Gemini) para transformar os eventos da partida em texto."""
 
 import json
 import os
@@ -10,7 +9,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from app.core.dados import PARTIDA_PADRAO
 from app.core.eventos import extrair_eventos_principais, extrair_finalizacoes
 
-load_dotenv()  # lê GOOGLE_API_KEY (e GEMINI_MODEL, se existir) do .env
+load_dotenv()  # lê GOOGLE_API_KEY
 
 MODELO = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
 # Usado quando o modelo principal está sobrecarregado (erro 503) ou falha
@@ -99,8 +98,6 @@ def narrar_partida(match_id: int, estilo: str = "formal") -> str:
 if __name__ == "__main__":
     import sys
 
-    # python -m app.core.llm             -> sumarização
-    # python -m app.core.llm humoristico -> narração no estilo escolhido
     if len(sys.argv) > 1:
         print(narrar_partida(PARTIDA_PADRAO, sys.argv[1]))
     else:
