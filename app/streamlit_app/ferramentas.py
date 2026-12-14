@@ -4,31 +4,11 @@ import unicodedata
 import pandas as pd
 from langchain_core.tools import Tool
 
-from app.core.dados import carregar_eventos
-from app.core.estatisticas import COLUNAS, PERIODOS, estatisticas_jogadores
-from app.core.eventos import extrair_eventos_principais
-from app.core.perfil import DISPUTA_PENALTIS, encontrar_jogador, perfil_jogador
+from app.core.estatisticas import COLUNAS, estatisticas_jogadores
+from app.core.eventos import PERIODOS, TIPOS_EVENTO, extrair_eventos_principais, filtrar_eventos
+from app.core.perfil import encontrar_jogador, perfil_jogador
 
 MAX_LINHAS = 25
-
-# tipo (em português) -> função que filtra o DataFrame de eventos e função que descreve o evento
-TIPOS_EVENTO = {
-    "gol": (lambda df: df[(df["type"] == "Shot") & (df["shot_outcome"] == "Goal")],
-            lambda e: "gol" + (" de pênalti" if e["shot_type"] == "Penalty" else "")),
-    "finalizacao": (lambda df: df[df["type"] == "Shot"],
-                    lambda e: f"finalização ({e['shot_outcome']}, xG {e['shot_statsbomb_xg']:.2f})"),
-    "cartao": (lambda df: df[df["foul_committed_card"].notna() | df["bad_behaviour_card"].notna()],
-               lambda e: f"cartão ({e['foul_committed_card'] if pd.notna(e['foul_committed_card']) else e['bad_behaviour_card']})"),
-    "falta": (lambda df: df[df["type"] == "Foul Committed"], lambda e: "falta cometida"),
-    "substituicao": (lambda df: df[df["type"] == "Substitution"],
-                     lambda e: f"substituição (entra {e['substitution_replacement']})"),
-    "desarme": (lambda df: df[(df["type"] == "Duel") & (df["duel_type"] == "Tackle")],
-                lambda e: f"desarme ({e['duel_outcome']})"),
-    "drible": (lambda df: df[df["type"] == "Dribble"], lambda e: f"drible ({e['dribble_outcome']})"),
-    "interceptacao": (lambda df: df[df["type"] == "Interception"], lambda e: "interceptação"),
-    "assistencia": (lambda df: df[df["pass_goal_assist"] == True], lambda e: f"assistência para {e['pass_recipient']}"),
-    "impedimento": (lambda df: df[df["type"] == "Offside"], lambda e: "impedimento"),
-}
 
 
 def _ler_parametros(texto: str) -> dict:
@@ -77,24 +57,18 @@ def criar_ferramentas(match_id: int) -> list[Tool]:
         except ValueError as erro:
             return str(erro)
 
-        df = carregar_eventos(match_id)
-        df = df[df["period"] < DISPUTA_PENALTIS]
-        if periodo:
-            df = df[df["period"] == periodo]
+        nome_jogador = None
         if p.get("jogador"):
             jogador = encontrar_jogador(match_id, p["jogador"])
             if jogador is None:
                 return f"Jogador '{p['jogador']}' não encontrado na partida."
-            df = df[df["player"] == jogador["nome"]]
-        if p.get("time"):
-            df = df[df["team"].str.lower() == p["time"].lower()]
+            nome_jogador = jogador["nome"]
 
-        filtrar, descrever = TIPOS_EVENTO[tipo]
-        eventos = filtrar(df).sort_values("index")
+        eventos = filtrar_eventos(match_id, [tipo], nome_jogador, p.get("time"), periodo)
         if eventos.empty:
             return "Nenhum evento encontrado com esses filtros."
         linhas = [
-            f"{e['minute']}' ({PERIODOS[e['period']]}) - {e['player']} ({e['team']}): {descrever(e)}"
+            f"{e['minuto']}' ({e['tempo']}) - {e['jogador']} ({e['time']}): {e['detalhe']}"
             for _, e in eventos.head(MAX_LINHAS).iterrows()
         ]
         cabecalho = f"{len(eventos)} evento(s) encontrado(s)"

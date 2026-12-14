@@ -8,7 +8,6 @@ import pandas as pd
 from app.core.dados import PARTIDA_PADRAO, carregar_eventos
 from app.core.perfil import CHUTES_NO_ALVO, DESARMES_CERTOS, DISPUTA_PENALTIS, listar_jogadores
 
-PERIODOS = {1: "1º tempo", 2: "2º tempo", 3: "1º tempo da prorrogação", 4: "2º tempo da prorrogação"}
 
 # Nome da coluna -> descrição (usado na interface e nas ferramentas do agente)
 COLUNAS = {

@@ -141,12 +141,18 @@ streamlit run app/streamlit_app/main.py
 
 Abre em http://localhost:8501. Na barra lateral, escolha uma partida de exemplo ou digite o ID da StatsBomb.
 
-- **Placar** no topo, com a disputa de pênaltis quando houver.
-- **Eventos principais**: tabelas de gols (com assistências), cartões e substituições.
-- **Resumo e narração**: botões que chamam o Gemini para gerar o resumo e a narração no estilo escolhido.
-- **Perfil de jogador**: escolha um jogador e veja os números principais e a tabela completa de estatísticas.
+A interface tem seis abas:
 
-- **Pergunte ao agente**: chat com um agente ReAct (LangChain) que consulta os dados da partida antes de responder. Dá para abrir o raciocínio de cada resposta (ação, entrada e resultado de cada ferramenta).
+| Aba | O que tem |
+|---|---|
+|**Eventos** | filtros por tipo de evento (gols, cartões, finalizações, assistências, substituições, faltas, desarmes, dribles, interceptações, impedimentos), time, tempo e jogador; contagem por tipo, linha do tempo e tabela |
+|**Estatísticas** | gráfico de barras dos jogadores na estatística escolhida (com filtro por tempo e time), comparação entre os times e tabela interativa ordenável, com download em CSV |
+|**Perfil de jogador** | números principais e a tabela completa de estatísticas do jogador |
+|**Comparação** | dois jogadores lado a lado: gráfico de radar e tabela com quem foi melhor em cada estatística |
+|**Resumo e narração** | botões que chamam o Gemini para gerar o resumo e a narração no estilo escolhido |
+|**Pergunte ao agente** | chat com um agente ReAct (LangChain) que consulta os dados antes de responder; dá para abrir o raciocínio de cada resposta |
+
+O placar fica no topo, com a disputa de pênaltis quando houver.
 
 ### Agente ReAct
 
@@ -166,6 +172,5 @@ Também dá para testar pelo terminal:
 python -m app.streamlit_app.agente "Qual jogador teve mais finalizações no primeiro tempo?"
 ```
 
-Se o modelo principal estiver sobrecarregado (erro 503 do Google), o sistema passa automaticamente para os modelos reserva (`gemini-3.5-flash-lite` e depois `gemini-3.1-flash-lite`).
+Se o modelo principal estiver sobrecarregado (erro 503 do Google), o sistema passa automaticamente para os modelos reserva (`gemini-3.5-flash-lite` e depois `gemini-3.1-flash-lite`). Foi necessário colocar esse ponto porque nos testes, não estava rolando a resposta por conta de sobrecarga.
 
-_Os recursos avançados da interface serão adicionados nas próximas etapas._

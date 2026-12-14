@@ -13,10 +13,23 @@ warnings.filterwarnings("ignore", message="credentials were not supplied")
 PARTIDA_PADRAO = 3869685
 
 
+# A StatsBomb só cria a coluna se o evento existir na partida (ex.: sem cartão por
+# comportamento, não há "bad_behaviour_card"). Garantimos que todas existam.
+COLUNAS_USADAS = [
+    "foul_committed_card", "bad_behaviour_card", "pass_goal_assist", "pass_shot_assist", "pass_recipient",
+    "pass_outcome", "shot_outcome", "shot_type", "shot_statsbomb_xg", "shot_key_pass_id", "duel_type",
+    "duel_outcome", "dribble_outcome", "substitution_replacement",
+]
+
+
 @lru_cache(maxsize=16)
 def carregar_eventos(match_id: int) -> pd.DataFrame:
     """Eventos da partida em DataFrame, guardados em cache para não baixar de novo."""
-    return sb.events(match_id=match_id)
+    eventos = sb.events(match_id=match_id)
+    for coluna in COLUNAS_USADAS:
+        if coluna not in eventos:
+            eventos[coluna] = pd.NA
+    return eventos
 
 
 @lru_cache(maxsize=16)
