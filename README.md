@@ -133,4 +133,17 @@ curl -X POST http://127.0.0.1:8000/player_profile \
   -d '{"match_id": 3869685, "jogador": "Mbappe"}'
 ```
 
-_As instruções do Streamlit serão adicionadas nas próximas etapas._
+## Interface (Streamlit)
+
+```bash
+streamlit run app/streamlit_app/main.py
+```
+
+Abre em http://localhost:8501. Na barra lateral, escolha uma partida de exemplo ou digite o ID da StatsBomb.
+
+- **Placar** no topo, com a disputa de pênaltis quando houver.
+- **Eventos principais**: tabelas de gols (com assistências), cartões e substituições.
+- **Resumo e narração**: botões que chamam o Gemini para gerar o resumo e a narração no estilo escolhido.
+- **Perfil de jogador**: escolha um jogador e veja os números principais e a tabela completa de estatísticas.
+
+_O agente ReAct e os recursos avançados serão adicionados nas próximas etapas._
